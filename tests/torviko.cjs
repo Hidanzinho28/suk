@@ -4,7 +4,7 @@ const {createService}=require('../osuk-server/torviko-commerce.cjs');
 const {createService:router}=require('../osuk-server/commerce-router.cjs');
 const core=require('../public/commerce-core.js');
 const env={TORVIKO_API_KEY:'tvk_live_OFFLINE_TEST_KEY'},rows=new Map(),calls=[];
-let clock=Date.now(),failure=null,loseReply=false,override=null;
+let clock=Date.now(),failure=null,loseReply=false,override=null,expectedName='';
 const pix=cents=>'0002015405'+(cents/100).toFixed(2)+'5802BR5904OSUK6009SAO PAULO6304ABCD';
 const fetcher=async(url,options)=>{
   assert(url.startsWith('https://api.torviko.com.br/v1/payments'));
@@ -17,7 +17,7 @@ const fetcher=async(url,options)=>{
     assert(/^osuk-[a-f0-9-]{36}$/.test(options.headers['Idempotency-Key']));
     const input=JSON.parse(options.body);
     assert.deepEqual(Object.keys(input),['amount_cents','method','description','customer','metadata']);assert.equal(input.method,'PIX');
-    assert.equal(input.customer.name,'Ana Silva');assert.equal(input.customer.email,'cliente@example.com');assert.equal(input.customer.document,undefined);
+    assert.equal(input.customer.name,expectedName);assert.equal(input.customer.email,'cliente@example.com');assert.equal(input.customer.document,undefined);
     assert.equal(typeof input.metadata,'object');assert.equal(input.metadata.attempt,options.headers['Idempotency-Key'].slice(5));
     let row=rows.get(options.headers['Idempotency-Key']);
     if(!row){
@@ -33,7 +33,7 @@ const fetcher=async(url,options)=>{
   return {ok:true,status:200,json:async()=>({...row,...override})};
 };
 const service=extra=>createService({env,fetcher,clock:()=>clock,...extra});
-const purchase=pack=>({pack,email:'cliente@example.com',buyerName:' Ana  Silva ',paymentMethod:'pix',amount:1,status:'CONFIRMED'});
+const purchase=pack=>({pack,email:'cliente@example.com',paymentMethod:'pix',amount:1,status:'CONFIRMED'});
 (async()=>{
   for(const [pack,cents] of [['ultra',3590],['valorant',2290],['completo',1790]]){
     const key=crypto.randomUUID(),body=purchase(pack),draft=await service().prepare(body,key),before=calls.length;
@@ -66,7 +66,7 @@ const purchase=pack=>({pack,email:'cliente@example.com',buyerName:' Ana  Silva '
     const tampered=created.accessToken.slice(0,30)+(created.accessToken[30]==='A'?'B':'A')+created.accessToken.slice(31);
     await assert.rejects(service().current(tampered),e=>e.code==='ORDER_ACCESS_INVALID');
     await assert.rejects(service({env:{TORVIKO_API_KEY:'tvk_live_ROTATED'}}).current(created.accessToken),e=>e.status===401);
-    await assert.rejects(service().createOrder({...body,buyerName:'Outra Pessoa'},key,'ip',draft.accessToken),e=>e.status===409);
+    await assert.rejects(service().createOrder({...body,email:'outra@example.com'},key,'ip',draft.accessToken),e=>e.status===409);
   }
   const body=purchase('ultra'),key=crypto.randomUUID(),draft=await service().prepare(body,key),before=rows.size;
   loseReply=true;await assert.rejects(service().createOrder(body,key,'ip',draft.accessToken),e=>e.status===502);
@@ -82,9 +82,15 @@ const purchase=pack=>({pack,email:'cliente@example.com',buyerName:' Ana  Silva '
     failure=item;await assert.rejects(service().createOrder(body,key,'ip',draft.accessToken),e=>e.message.includes(item.code)&&!e.message.includes(env.TORVIKO_API_KEY)&&!e.message.includes('Ana Silva')&&([409,429,503].includes(item.http)?e.retryAfter===5:true));
   }
   failure='html';await assert.rejects(service().current(recovered.accessToken),e=>e.status===502);failure=null;
+  // Fixture do recibo v1 da versão anterior: conserva nome real já fornecido e corpo do retry.
+  const legacyKey=crypto.randomUUID(),secret=crypto.createHmac('sha256',env.TORVIKO_API_KEY).update('OSUK Torviko receipt v1').digest();
+  const legacyId='osukt_'+crypto.createHmac('sha256',secret).update(JSON.stringify(['ultra','cliente@example.com','Ana Silva',legacyKey,3590])).digest('base64url');
+  const legacyOrder={v:1,id:legacyId,key:legacyKey,pack:'ultra',email:'cliente@example.com',name:'Ana Silva',amountCents:3590,issuedAt:clock,expiresAt:clock+30*86400000,providerId:null,pixExpiresAt:null,brCode:null};
+  const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',secret,iv),encrypted=Buffer.concat([cipher.update(JSON.stringify(legacyOrder)),cipher.final()]);
+  const legacyToken='osukt1_'+Buffer.concat([iv,cipher.getAuthTag(),encrypted]).toString('base64url');
+  expectedName='Ana Silva';const legacyRecovered=await service().createOrder({...body,recoverOnly:true},legacyKey,'ip',legacyToken);assert.equal(legacyRecovered.order.status,'pending');expectedName='';
   const beforeKey=calls.length;
   for(const invalid of ['', 'tvk_test_OFFLINE','ps_live_OTHER'])await assert.rejects(service({env:{TORVIKO_API_KEY:invalid}}).prepare(body,crypto.randomUUID()),e=>e.status===503);
   assert.equal(calls.length,beforeKey);
-  for(const invalid of ['', '  ', 'A', '1'.repeat(101)])await assert.rejects(service().prepare({...body,buyerName:invalid},crypto.randomUUID()),e=>e.status===400);
-  console.log('Torviko: 3 packs, nome real, centavos, Bearer, idempotência/23h, resposta perdida, QR, confirmação GET, estornos/disputas, ambiente e recibos. Testes offline; nenhuma cobrança real.');
+  console.log('Torviko: 3 packs, apenas e-mail, nome vazio sem dado inventado, centavos, Bearer, idempotência/23h, resposta perdida, QR, confirmação GET, estornos/disputas, ambiente e recibos. Testes offline; nenhuma cobrança real.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -14,13 +14,13 @@ TORVIKO_API_KEY é a única variável obrigatória para NOVAS compras. Conta/rec
 
 O site inteiro permanece: oito páginas, imagens, logo animada, favicon, packs, preços, descontos, cronômetro, avaliações, Discord, gráfico de FPS, QR Code/Pix copia e cola, foguete de aprovação e chat com os links de tutorial e download de cada pack.
 
-A Torviko exige customer.name e customer.email; por isso o pagamento agora pede nome completo e confirmação do e-mail. Não usamos nome ou CPF fictício. Documento não é coletado: o contrato atual o marca como opcional.
+O pagamento pede apenas e-mail e confirmação. Não existe campo de nome. O OpenAPI exige a propriedade customer.name, mas a declara como string sem minLength; novas compras enviam name vazio, sem fabricar um nome. A aceitação real desse campo vazio ainda precisa ser validada com a conta habilitada. Documento não é coletado.
 
 ## Contrato da integração
 
 - Base fixa: https://api.torviko.com.br/v1.
 - Autenticação: Authorization: Bearer com a chave do servidor.
-- POST /payments envia amount_cents, method PIX, description, customer.name, customer.email e metadata como objeto de strings.
+- POST /payments envia amount_cents, method PIX, description, customer.name vazio, customer.email e metadata como objeto de strings.
 - Ultra 3590 (R$35,90), Valorant 2290 (R$22,90), Completo 1790 (R$17,90). Todos estão entre R$1,00 e R$500,00, limites documentados; limites menores da conta também se aplicam.
 - Idempotency-Key: osuk- seguido do UUID da compra, guardado antes da primeira chamada. A descrição e o corpo são reconstruídos do recibo criptografado para repetir exatamente a mesma operação.
 - GET /payments/{id} confirma na fonte: só CONFIRMED, livemode true, kind charge, method PIX, moeda BRL, ID/valor/metadata correspondentes, confirmed_at válido e zero centavos devolvidos liberam o pack.
@@ -32,7 +32,7 @@ A tarifa é descontada na carteira conforme a conta/provedor; este pacote não a
 
 ## Recuperação da tentativa
 
-A Torviko documenta idempotência por 24 horas, por conta e ambiente. O site conserva a identificação e permite repetir a mesma tentativa com o mesmo nome e e-mail. Uma resposta perdida não exige criar outro UUID.
+A Torviko documenta idempotência por 24 horas, por conta e ambiente. O site conserva a identificação e permite repetir a mesma tentativa com o mesmo e-mail. Uma resposta perdida não exige criar outro UUID.
 
 Por segurança, o servidor bloqueia POST de rascunhos com 23 horas ou mais, preservando margem antes do vencimento da idempotência. Após esse prazo, a tentativa precisa ser conferida no painel/Discord antes de reiniciar. Recibos que já têm o ID do pagamento continuam consultando por GET por até 30 dias.
 
@@ -44,9 +44,9 @@ Esta implementação reduz duplicações no fluxo normal do navegador, mas depen
 
 A página aberta consulta no máximo a cada 60 segundos por até 10 minutos, pausa em segundo plano e oferece Atualizar pagamento. Para manter uma única variável, esta versão usa consulta autenticada, sem banco ou webhook novo. A Torviko recomenda payment.confirmed via webhook assinado; ativá-lo é uma etapa adicional com segredo/persistência. Não há promessa de entrega em segundo plano ou por e-mail.
 
-O pack e o tutorial são exibidos no chat, após confirmação. Nome/e-mail são enviados à Torviko e guardados apenas no recibo criptografado osukt1_; sessionStorage guarda o token opaco, o resumo criptográfico e a identificação da tentativa, não esses dados em texto. O acesso dura 30 dias. Trocar TORVIKO_API_KEY invalida seus recibos; perder a sessão exige suporte. Até dez acessos anteriores podem ser preservados para consulta.
+O pack e o tutorial são exibidos no chat, após confirmação. O e-mail é enviado à Torviko e guardado apenas no recibo criptografado osukt1_; sessionStorage guarda o token opaco, o resumo criptográfico e a identificação da tentativa, não esses dados em texto. O acesso dura 30 dias. Trocar TORVIKO_API_KEY invalida seus recibos; perder a sessão exige suporte. Até dez acessos anteriores podem ser preservados para consulta.
 
-Este pacote atualiza Hidanzinho28/suk. A consulta de recibos BukioPay da versão anterior foi mantida no roteador: conserve BUKIOPAY_API_KEY se houver pedidos para recuperar. Novas compras usam somente TORVIKO_API_KEY e não reutilizam automaticamente os tokens antigos.
+Este pacote usa somente Torviko. Os módulos e referências de gateways anteriores foram removidos, e novas compras não consultam recibos desses provedores. Preserve os dados e o projeto anterior para eventual atendimento de compras antigas fora deste deploy.
 
 O repositório deve ser privado: links de Drive/YouTube ficam no catálogo do servidor. Links recebidos podem ser compartilhados e não são revogados por esta aplicação. Reembolsos/disputas bloqueiam novas exibições, mas não retiram URLs já recebidas.
 
@@ -56,7 +56,7 @@ O repositório deve ser privado: links de Drive/YouTube ficam no catálogo do se
 
 Os logs contêm apenas provedor, operação, HTTP e código estável, sem chave, nome, e-mail, corpo bruto ou recibos. Nunca envie segredos em prints ou no suporte.
 
-npm test roda testes OFFLINE de três packs, nome obrigatório, centavos, QR, idempotência, janela de recuperação, resposta perdida, aprovação GET, estados negativos, ambiente e recibos. npm run build confere páginas/recursos/APIs. Nenhuma cobrança real é criada pelos testes. O funcionamento real depende da conta habilitada e chave válida, após publicar.
+npm test roda testes OFFLINE de três packs, compra sem nome, centavos, QR, idempotência, janela de recuperação, resposta perdida, aprovação GET, estados negativos, ambiente e recibos. npm run build confere páginas/recursos/APIs. Nenhuma cobrança real é criada pelos testes. O funcionamento real depende da conta habilitada e chave válida, após publicar.
 
 ## Documentação oficial
 
@@ -66,3 +66,6 @@ npm test roda testes OFFLINE de três packs, nome obrigatório, centavos, QR, id
 - https://docs.torviko.com.br/docs/api/criar-cobranca
 - https://docs.torviko.com.br/docs/api/consultar-pagamento
 - https://docs.torviko.com.br/api/v1/openapi.json
+
+## HTTP 401 na preparação
+A etapa POST /api/orders/prepare não consulta a Torviko. Sem chave retorna JSON 503; com configuração válida retorna JSON 200. O checkout usa credentials: same-origin para manter a sessão do próprio site. Resposta 401 sem JSON indica falha antes do handler ou na sessão de acesso; ela não é mostrada como chave rejeitada pela Torviko. Se persistir após publicar e atualizar a página, confira Deployment Protection na Vercel ou a sessão do navegador. Não há bypass de proteção ou aprovação de pagamento. O teste de preparação ao vivo em 12/12/2026 respondeu 200; nenhuma cobrança real foi gerada.

@@ -1,10 +1,10 @@
 {
-  "name": "osuk-site-bukiopay",
+  "name": "osuk-site-torviko",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "build": "node scripts/verify-deploy.cjs",
-    "test": "node tests/torviko.cjs && node tests/torviko-ui.cjs"
+    "test": "node tests/torviko.cjs && node tests/torviko-ui.cjs && node tests/torviko-prepare.cjs"
   },
   "dependencies": {
     "qrcode": "1.5.4"

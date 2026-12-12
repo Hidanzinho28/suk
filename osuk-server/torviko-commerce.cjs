@@ -8,7 +8,6 @@ const validPix=value=>typeof value==='string'&&/^000201[\x20-\x7e]{20,4090}$/.te
 const isTorvikoToken=value=>typeof value==='string'&&value.startsWith('osukt1_');
 const states=Object.freeze({CREATED:'pending',PENDING_PAYMENT:'pending',PROCESSING:'pending',CONFIRMED:'approved',FAILED:'rejected',CANCELED:'cancelled',EXPIRED:'cancelled',REFUNDED:'refunded',PARTIALLY_REFUNDED:'refunded',DISPUTED:'rejected'});
 const RETRY_WINDOW_MS=23*3600000; // Idempotência do provedor: 24h. Margem para trânsito e relógios.
-function buyerName(value){return typeof value==='string'?value.trim().replace(/\s+/g,' '):'';}
 function pixAmount(code){
   for(let offset=0;offset+4<=code.length;){
     const tag=code.slice(offset,offset+2),size=code.slice(offset+2,offset+4);
@@ -27,9 +26,7 @@ function createService({env=process.env,fetcher=fetch,clock=Date.now,qrCode}={})
     return key;
   }
   function purchase(body,key){
-    const p=rules.validatePurchase(body,key),name=buyerName(body.buyerName);
-    if(name.length<3||name.length>100||!/[\p{L}]/u.test(name)||/[\u0000-\u001f\u007f]/.test(name))throw new rules.PaymentError(400,'Informe seu nome completo para gerar o Pix.');
-    return {...p,name};
+    return rules.validatePurchase(body,key);
   }
   const secret=()=>crypto.createHmac('sha256',apiKey()).update('OSUK Torviko receipt v1').digest();
   const reference=p=>'osukt_'+crypto.createHmac('sha256',secret()).update(JSON.stringify([p.pack,p.email,p.name,p.key,p.amountCents])).digest('base64url');
@@ -52,7 +49,7 @@ function createService({env=process.env,fetcher=fetch,clock=Date.now,qrCode}={})
       const decipher=crypto.createDecipheriv('aes-256-gcm',secret(),bytes.subarray(0,12));decipher.setAuthTag(bytes.subarray(12,28));
       const o=JSON.parse(Buffer.concat([decipher.update(bytes.subarray(28)),decipher.final()]).toString('utf8'));
       if(o.v!==1||!Object.hasOwn(rules.products,o.pack)||!/^osukt_[A-Za-z0-9_-]{43}$/.test(o.id)||!validUUID(o.key)||
-        typeof o.email!=='string'||o.email.length>254||typeof o.name!=='string'||o.name.length<3||o.name.length>100||
+        typeof o.email!=='string'||o.email.length>254||typeof o.name!=='string'||o.name.length>100||
         !Number.isSafeInteger(o.amountCents)||o.amountCents<100||o.amountCents>50000||
         !Number.isSafeInteger(o.issuedAt)||o.issuedAt>clock()+60000||!Number.isSafeInteger(o.expiresAt)||o.expiresAt<=clock()||
         (o.providerId!==null&&(!validId(o.providerId)||!Number.isFinite(Date.parse(o.pixExpiresAt||''))||!validPix(o.brCode))))throw Error();
@@ -117,13 +114,15 @@ function createService({env=process.env,fetcher=fetch,clock=Date.now,qrCode}={})
   }
   async function prepare(body,key){
     apiKey();const p=purchase(body,key),issuedAt=clock();
-    const order={v:1,id:reference(p),key:p.key,pack:p.pack,email:p.email,name:p.name,amountCents:p.amountCents,
+    // CreatePayment.customer.name é string sem minLength no OpenAPI. Não inventar um nome.
+    const order={v:1,id:reference({...p,name:''}),key:p.key,pack:p.pack,email:p.email,name:'',amountCents:p.amountCents,
       issuedAt,expiresAt:issuedAt+30*86400000,providerId:null,pixExpiresAt:null,brCode:null};
     return {accessToken:seal(order),order:await clientOrder(order,null)};
   }
   async function createOrder(body,key,ip,token){
     apiKey();const p=purchase(body,key),accessToken=token||(await prepare(body,key)).accessToken,order=open(accessToken);
-    if(order.id!==reference(p)||order.key!==p.key||order.pack!==p.pack||order.email!==p.email||order.name!==p.name||order.amountCents!==p.amountCents)
+    // Recibos anteriores conservam o nome já informado e o corpo idempotente original.
+    if(order.id!==reference({...p,name:order.name})||order.key!==p.key||order.pack!==p.pack||order.email!==p.email||order.amountCents!==p.amountCents)
       throw new rules.PaymentError(409,'Os dados não correspondem a esta tentativa. Confira a compra antes de iniciar outra.');
     if(order.providerId!==null)return {accessToken,order:await current(accessToken)};
     if(clock()-order.issuedAt>=RETRY_WINDOW_MS)throw recovery('O prazo seguro para recuperar esta tentativa terminou. Confira no painel ou no Discord antes de iniciar outra cobrança.');

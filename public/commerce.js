@@ -5,20 +5,19 @@
   const $ = selector => document.querySelector(selector), query = new URLSearchParams(location.search);
   let id = core.packId(query.get('pack'));
   const base = core.apiBase(settings.apiBase, location.origin), controllers = new Set();
-  const allowedOrigins = settings.checkoutOrigins || ['https://pay.goatpay.com.br'];
+  const allowedOrigins = settings.checkoutOrigins || ['https://api.torviko.com.br'];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const pollInterval = Number.isFinite(settings.pollIntervalMs) ? Math.max(15000,settings.pollIntervalMs) : 15000;
   const say = (element, text) => { if (element) element.textContent = text; };
   const setHidden = (element, hidden) => { if (element) element.hidden = hidden; };
   const preview = ['1','approved'].includes(query.get('preview'));
-  const providerPrefix={PromissePay:'osukp1_',BetterSell:'osukb1_',BukioPay:'osuku1_',PurinCash:'osukr1_',Torviko:'osukt1_'}[settings.provider];
-  const activeProviderToken = value => !!core.token(value) && (!providerPrefix || value.startsWith(providerPrefix));
+  const activeProviderToken = value => !!core.token(value) && value.startsWith('osukt1_');
   const previousAccessKey = 'osuk-previous-purchase-accesses';
   function rememberPreviousAccess(token) {
-    if(!core.token(token)) return;
+    if(!activeProviderToken(token)) return;
     try {
       const saved=JSON.parse(sessionStorage.getItem(previousAccessKey)||'[]');
-      const list=Array.isArray(saved)?saved.filter(value=>core.token(value)&&value!==token):[];
+      const list=Array.isArray(saved)?saved.filter(value=>activeProviderToken(value)&&value!==token):[];
       sessionStorage.setItem(previousAccessKey,JSON.stringify([...list,token].slice(-10)));
     } catch {}
     const link=$('#payment-previous-access');
@@ -28,11 +27,11 @@
     const list=JSON.parse(sessionStorage.getItem(previousAccessKey)||'[]');
     if(Array.isArray(list)&&list.length) rememberPreviousAccess(list.at(-1));
   } catch {}
-  let access = core.token(new URLSearchParams(location.hash.slice(1)).get('acesso'));
+  const fragmentAccess=new URLSearchParams(location.hash.slice(1)).get('acesso');
+  let access = activeProviderToken(fragmentAccess)?fragmentAccess:null;
   if (!access && !preview) { try {
-    const saved=core.token(sessionStorage.getItem('osuk-delivery-access'));
-    if($('#payment-form')&&saved&&!activeProviderToken(saved)) rememberPreviousAccess(saved);
-    else access=saved;
+    const saved=sessionStorage.getItem('osuk-delivery-access');
+    if(activeProviderToken(saved)) access=saved;
   } catch {} }
   if (access && !preview) {
     try { sessionStorage.setItem('osuk-delivery-access', access); } catch {}
@@ -52,11 +51,11 @@
       if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
       if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
       const response = await fetch(base + route, { method, headers, body: body ? JSON.stringify(body) : undefined,
-        signal: controller.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+        signal: controller.signal, credentials: 'same-origin', cache: 'no-store', referrerPolicy: 'no-referrer' });
       if (!response.ok) {
         let detail; try { detail = await response.json(); } catch {}
         const stage=route==='/orders/prepare'?'preparar pedido':route==='/orders'?'gerar Pix':'consultar pagamento';
-        const message=typeof detail?.error==='string'?detail.error.slice(0,300):`Não foi possível ${stage} (HTTP ${response.status}). Atualize a página e confira a configuração do pagamento.`;
+        const message=typeof detail?.error==='string'?detail.error.slice(0,300):response.status===401?`Não foi possível ${stage} (HTTP 401). A sessão do site não foi autorizada. Atualize a página no endereço público de produção e tente novamente.`:`Não foi possível ${stage} (HTTP ${response.status}). Atualize a página e confira a configuração do pagamento.`;
         const error=Error(message);error.status=response.status;error.route=route;
         if(Number.isSafeInteger(detail?.retryAfter)&&detail.retryAfter>=1&&detail.retryAfter<=86400)retryUntil.set(route,Date.now()+detail.retryAfter*1000);
         error.code=typeof detail?.code==='string'?detail.code:null;throw error;
@@ -85,12 +84,7 @@
   const payment = $('#payment-form');
   if (payment) {
     quote();
-    setHidden($('#payment-fee-note'),settings.provider!=='BetterSell');
-    const button = $('#pay-button'), email = $('#buyer-email'), confirmation = $('#buyer-email-confirm'),name = $('#buyer-name');
-    const needsName=settings.provider==='Torviko';
-    setHidden($('#buyer-name-field'),!needsName);
-    if(name){name.disabled=!needsName;name.required=needsName;}
-    if(needsName){say($('#payment-form-title'),'Seus dados para a compra.');say($('#payment-buyer-description'),'Nome e e-mail identificam sua cobrança e sua entrega.');}
+    const button = $('#pay-button'), email = $('#buyer-email'), confirmation = $('#buyer-email-confirm');
     const methods = Array.isArray(settings.methods) ? settings.methods.filter(value => ['pix','card','boleto'].includes(value)) : ['pix'];
     payment.querySelectorAll('[name="payment-method"]').forEach(input => { input.disabled = !methods.includes(input.value); });
     const firstMethod = Array.from(payment.querySelectorAll('[name="payment-method"]')).find(input => !input.disabled);
@@ -129,7 +123,7 @@
       if (order.pack !== id) { lastPaymentStatus = 'different-pack'; return; }
       const firstApproval = order.status === 'approved' && lastPaymentStatus !== 'approved';
       verifiedPaymentOrder = sample ? null : order; lastPaymentStatus = order.status;
-      const retryDraft=['BetterSell','BukioPay','Torviko'].includes(settings.provider)&&order.lookupPending===true;
+      const retryDraft=order.lookupPending===true;
       quote(); setHidden($('.payment-form-panel'), !retryDraft); setHidden(panel, false);
       setHidden($('#delivery-preview'), true); setHidden($('#payment-result-preview'), !sample);
       $('#payment-refresh').disabled = sample;
@@ -155,16 +149,11 @@
       renderPix(order.pix);
       if (order.pix) say($('#payment-result-description'), 'Pague pelo código abaixo. Esta página acompanha a confirmação e libera seu pack automaticamente.');
       else if (order.lookupPending) {
-        if(['PromissePay','PurinCash'].includes(settings.provider)) {
-          say($('#payment-result-status'),'TENTATIVA NÃO CONFIRMADA');
-          say($('#payment-result-title'),'Vamos conferir sua tentativa.');
-          say($('#payment-result-description'),'Esta tentativa não tem um Pix confirmado. Peça ao suporte no Discord para conferir a cobrança antes de começar outra compra.');
-          showInvalidAccess({code:'PIX_ATTEMPT_UNCONFIRMED'});
-        } else if(retryDraft) {
+        if(retryDraft) {
           lastPaymentStatus='draft';
           say($('#payment-result-status'),'RECUPERAR TENTATIVA');
-          say($('#payment-result-title'),settings.provider==='Torviko'?'Continue com os mesmos dados.':'Continue com o mesmo e-mail.');
-          say($('#payment-result-description'),settings.provider==='Torviko'?'Preencha o mesmo nome e e-mail e clique em Gerar QR Code Pix. Dentro do prazo, a Torviko recupera a cobrança com a mesma identificação.':'Preencha o mesmo e-mail e clique em Gerar QR Code Pix. A tentativa mantém a mesma identificação para recuperar sua cobrança.');
+          say($('#payment-result-title'),'Continue com o mesmo e-mail.');
+          say($('#payment-result-description'),'Preencha o mesmo e-mail e clique em Gerar QR Code Pix. Dentro do prazo, a Torviko recupera a cobrança com a mesma identificação.');
         } else say($('#payment-result-description'), 'Estamos recuperando sua cobrança. Aguarde e use “Atualizar pagamento”. Se o Pix não aparecer, fale no Discord antes de iniciar outro pedido.');
       }
       setHidden(accessButton, !approved);
@@ -203,7 +192,7 @@
     if (query.get('preview') === 'approved') showPaymentOrder({ pack:id, amountCents:core.quote(id,config.promotion).cents, status:'approved' }, true);
     else if (base && access) checkPayment();
     let submitting = false, attemptKey = '', attemptFingerprint = '', preparedAttempt = null;
-    const attemptStorageKey = 'osuk-pix-attempt-' + id + ({PromissePay:'-promissepay',BetterSell:'-bettersell',BukioPay:'-bukiopay',PurinCash:'-purincash',Torviko:'-torviko'}[settings.provider]||'');
+    const attemptStorageKey = 'osuk-pix-attempt-' + id + '-torviko';
     restartButton?.addEventListener('click', () => {
       if(submitting||paymentChecking) return;
       rememberPreviousAccess(access);clearTimeout(paymentTimer);
@@ -239,30 +228,31 @@
       if (!base) { say($('#payment-feedback'), 'Pagamento em configuração. Você pode conhecer a prévia da entrega abaixo.'); return; }
       const method = payment.querySelector('[name="payment-method"]:checked')?.value;
       if (!methods.includes(method)) return;
-      const buyerName=needsName?name?.value.trim().replace(/\s+/g,' '):'';
-      if(needsName&&(!buyerName||buyerName.length<3||buyerName.length>100)) {say($('#payment-feedback'),'Informe seu nome completo para gerar o Pix.');name?.focus();return;}
-      const fingerprint = id + ':' + email.value.trim().toLowerCase() + ':' + method + (needsName?':'+buyerName:'');
+      const fingerprint = id + ':' + email.value.trim().toLowerCase() + ':' + method;
       if (attemptFingerprint !== fingerprint) {
         attemptFingerprint = fingerprint; attemptKey = crypto.randomUUID();
       }
       submitting = true; button.disabled = true; say(button, 'Preparando pagamento…');
       say($('#payment-feedback'), 'Preparando seu pagamento via Pix…');
       try {
-        const purchase = { pack:id, email:email.value.trim(), paymentMethod:method,...(needsName?{buyerName}:{}) };
-        let preparedToken, recoverOnly = false;
+        const purchase = { pack:id, email:email.value.trim(), paymentMethod:method };
+        let preparedToken, recoverOnly = false, attemptDigest;
         if (settings.prepareOrder === true) {
           const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprint));
           const digest = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2,'0')).join('');
+          attemptDigest=digest;
           let previous = preparedAttempt;
           if (!previous) { try { previous = JSON.parse(sessionStorage.getItem(attemptStorageKey)); } catch {} }
-          if (previous?.fingerprint === digest && activeProviderToken(previous.token) && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(previous.key || '')) preparedAttempt = previous;
+          // Recibos Torviko da versão com nome conservam o corpo original no servidor.
+          const previousSchema=previous?.buyerDataVersion!==2&&previous?.submitted===true;
+          if ((previous?.fingerprint === digest||previousSchema) && activeProviderToken(previous?.token) && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(previous?.key || '')) preparedAttempt = previous;
           else {
             const prepared = await request('/orders/prepare', {method:'POST', body:purchase, idempotencyKey:attemptKey});
             preparedAttempt = null;
             if (!prepared.legacy) {
               const savedToken = core.token(prepared.accessToken), draft = core.order(prepared.order);
               if (!savedToken || !activeProviderToken(savedToken) || draft.pack !== id || draft.status !== 'pending') throw Error('O servidor retornou um acesso incompatível com o pagamento atual. Confira o deploy na Vercel.');
-              preparedAttempt = {fingerprint:digest, key:attemptKey, token:savedToken, submitted:false};
+              preparedAttempt = {fingerprint:digest, key:attemptKey, token:savedToken, submitted:false,buyerDataVersion:2};
             }
           }
           if (preparedAttempt) {
@@ -278,7 +268,7 @@
         if (!newAccess || (order ? order.pack !== id || (order.status === 'pending' && !order.pix) : !url)) throw Error('O pagamento retornou um acesso inválido. Entre no Discord para conferir sua compra.');
         // Apenas token opaco na sessão. E-mail, cartão e aprovação nunca são persistidos aqui.
         access = newAccess;
-        if (preparedAttempt) preparedAttempt.token = newAccess;
+        if (preparedAttempt) {preparedAttempt.token = newAccess;preparedAttempt.buyerDataVersion=2;preparedAttempt.fingerprint=attemptDigest;}
         try {
           sessionStorage.setItem('osuk-delivery-access', access);
           if (preparedAttempt) sessionStorage.setItem(attemptStorageKey,JSON.stringify(preparedAttempt));

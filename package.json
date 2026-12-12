@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node scripts/verify-deploy.cjs"
+    "build": "node scripts/verify-deploy.cjs",
+    "test": "node tests/torviko.cjs && node tests/torviko-ui.cjs"
   },
   "dependencies": {
     "qrcode": "1.5.4"

@@ -4,12 +4,12 @@ window.OSUK_CONFIG = {
   siteUrl: location.protocol === 'https:' ? location.origin : '',
   checkout: { ultra: '', valorant: '', completo: '' }, // URLs HTTPS de checkouts hospedados
   commerce: {
-    provider: 'BukioPay',
+    provider: 'Torviko',
     apiBase: '/api', // Backend OSUK, ex. /api. Vazio mantém a compra indisponível.
     prepareOrder: true, // Salva o acesso antes de solicitar a cobrança Pix.
     pollIntervalMs: 60000, // Reconciliação limitada enquanto esta aba acompanha o pagamento.
     methods: ['pix'], // Outros meios só após confirmação de disponibilidade no provedor.
-    checkoutOrigins: ['https://bukio.up.railway.app'] // Pix é exibido nesta página pelo backend OSUK.
+    checkoutOrigins: ['https://api.torviko.com.br'] // Pix é exibido nesta página pelo backend OSUK.
   }, // Credenciais, pedidos, arquivos privados e webhooks pertencem ao servidor.
   analytics: { google: '', tiktok: '' }, // IDs; ativar somente após consentimento
   promotion: {

@@ -1,2 +1,2 @@
 const {reply,wrap}=require('../osuk-server/http.cjs');
-module.exports=wrap('GET',async(req,res)=>{const missing=process.env.BUKIOPAY_API_KEY?.trim()?[]:['BUKIOPAY_API_KEY'];reply(res,missing.length?503:200,{status:missing.length?'configuration_required':'configuration_present',missing,provider:'BukioPay',mode:'api_confirmation',paymentVerified:false});});
+module.exports=wrap('GET',async(req,res)=>{const key=process.env.TORVIKO_API_KEY?.trim(),missing=key?[]:['TORVIKO_API_KEY'],productionKey=!!key&&/^tvk_live_[A-Za-z0-9_-]+$/.test(key);reply(res,productionKey?200:503,{status:productionKey?'configuration_present':missing.length?'configuration_required':'production_key_required',missing,provider:'Torviko',mode:'api_confirmation',paymentVerified:false});});

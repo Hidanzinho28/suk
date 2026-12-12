@@ -36,7 +36,7 @@
     const url = https(value);
     return url && Array.isArray(origins) && origins.includes(url.origin) ? url.href : null;
   }
-  function token(value) { return typeof value === 'string' && /^[A-Za-z0-9_-]{32,1536}$/.test(value) ? value : null; }
+  function token(value) { return typeof value === 'string' && /^[A-Za-z0-9_-]{32,8192}$/.test(value) ? value : null; }
   function pix(value) {
     if (!value || typeof value.copyPaste !== 'string' || !/^000201[\x20-\x7e]{20,4090}$/.test(value.copyPaste) || !Number.isFinite(Date.parse(value.expiresAt || ''))) return null;
     return { copyPaste:value.copyPaste, expiresAt:value.expiresAt,

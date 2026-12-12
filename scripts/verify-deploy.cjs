@@ -4,7 +4,7 @@ function check(test,message){if(!test)throw Error(message);}
 const config={window:{},location:{protocol:'https:',origin:'https://novo-projeto.vercel.app'}};
 vm.runInNewContext(fs.readFileSync(path.join(root,'public/config.js'),'utf8'),config);
 check(config.window.OSUK_CONFIG.commerce.apiBase==='/api','A conexão com a API está ausente.');
-check(config.window.OSUK_CONFIG.commerce.provider==='BukioPay','O gateway não é BukioPay.');
+check(config.window.OSUK_CONFIG.commerce.provider==='Torviko','O gateway não é Torviko.');
 check(config.window.OSUK_CONFIG.siteUrl===config.location.origin,'O domínio precisa ser automático.');
 const catalog=require('../osuk-server/fulfillment-catalog.json');let count=0;
 for(const file of fs.readdirSync(path.join(root,'public')).filter(name=>name.endsWith('.html'))){

@@ -1,39 +1,68 @@
-# OSUK — Novo deploy pronto com BukioPay
+# OSUK — Pix com Torviko
 
-## Publique em 3 passos
+## Publicar com uma variável na Vercel
 
-1. Extraia OSUK-NOVO-DEPLOY-BUKIOPAY.zip. Envie TODO o conteúdo da pasta OSUK-NOVO-DEPLOY para a raiz de um repositório privado novo no GitHub. Não envie o ZIP nem apenas public/. O GitHub deve mostrar public/, api/, osuk-server/, scripts/, package.json e vercel.json na raiz.
-2. Vercel → Add New → Project: importe esse repositório e mantenha a Root Directory na raiz. O arquivo vercel.json já configura instalação, build, publicação e funções. Não precisa definir manualmente comandos ou Output Directory.
-3. Antes de clicar em Deploy, adicione a variável BUKIOPAY_API_KEY e cole a chave completa bk_live_... da BukioPay como valor, sem escrever Bearer. Publique. Essa é a única variável de ambiente necessária.
+1. Envie todo o conteúdo deste projeto para a raiz do repositório privado GitHub: public/, api/, osuk-server/, scripts/, tests/, package.json, package-lock.json, vercel.json e os arquivos de configuração.
+2. Na Vercel, importe o repositório com Root Directory na raiz. vercel.json define instalação, build e Output Directory public. O domínio é reconhecido automaticamente.
+3. Na Torviko, em Desenvolvedores → Chaves de API, gere uma chave de PRODUÇÃO tvk_live_ com somente payments:read e payments:write. Não precisa de permissões para saque, transferência, estorno ou subcontas.
+4. Na Vercel → Settings → Environment Variables → Production, adicione TORVIKO_API_KEY com a chave completa, sem escrever Bearer. Faça Deploy/Redeploy. Nunca envie a chave ao GitHub, config.js ou chat.
+5. Abra /api/health no domínio publicado: provider deve ser Torviko e status configuration_present. Isso comprova presença e prefixo da variável, não a validade da chave nem um pagamento real.
 
-A chave precisa das permissões payments:create e payments:get no grupo Cobranças. A conta BukioPay deve estar apta a receber Pix. Se adicionar a variável depois do primeiro deploy, faça Redeploy. Nenhuma chave real está incluída neste pacote.
+TORVIKO_API_KEY é a única variável obrigatória para NOVAS compras. Conta/recebimento devem estar habilitados na Torviko. Chaves tvk_test_ são bloqueadas nesta loja, pois testes simulados não podem liberar packs reais. O build funciona sem credenciais.
 
-## O endereço é automático
+## Conteúdo preservado
 
-O site e a API reconhecem o domínio do novo projeto, inclusive domínio próprio ou URL de preview acessível. Não é necessário cadastrar APP_URL, siteUrl, endereço de callback, webhook ou banco de dados. A Vercel fornece Host para o servidor; a compra só aceita Origin do mesmo domínio HTTPS. O frontend usa /api no próprio domínio e monta seus links sem apontar para projetos anteriores.
+O site inteiro permanece: oito páginas, imagens, logo animada, favicon, packs, preços, descontos, cronômetro, avaliações, Discord, gráfico de FPS, QR Code/Pix copia e cola, foguete de aprovação e chat com os links de tutorial e download de cada pack.
 
-Depois de publicar, abra /api/health no domínio NOVO. Deve retornar provider BukioPay e configuration_present. Isso comprova que a variável está preenchida; não comprova validade da chave nem pagamento real. Para testar a compra, abra /pagamento.html?pack=ultra no mesmo domínio. Previews podem depender das preferências de proteção de acesso da sua conta Vercel.
+A Torviko exige customer.name e customer.email; por isso o pagamento agora pede nome completo e confirmação do e-mail. Não usamos nome ou CPF fictício. Documento não é coletado: o contrato atual o marca como opcional.
 
-## Site inteiro
+## Contrato da integração
 
-Todas as 8 páginas, imagens, logo animada, favicon, packs e preços, descontos, cronômetro, avaliações, Discord, gráficos, formulário de e-mail, QR Code/copia e cola, foguete de aprovação e chat com tutorial/download estão incluídos. O pack só é liberado após GET autenticado confirmar paid com ID, valor e descrição correspondentes.
+- Base fixa: https://api.torviko.com.br/v1.
+- Autenticação: Authorization: Bearer com a chave do servidor.
+- POST /payments envia amount_cents, method PIX, description, customer.name, customer.email e metadata como objeto de strings.
+- Ultra 3590 (R$35,90), Valorant 2290 (R$22,90), Completo 1790 (R$17,90). Todos estão entre R$1,00 e R$500,00, limites documentados; limites menores da conta também se aplicam.
+- Idempotency-Key: osuk- seguido do UUID da compra, guardado antes da primeira chamada. A descrição e o corpo são reconstruídos do recibo criptografado para repetir exatamente a mesma operação.
+- GET /payments/{id} confirma na fonte: só CONFIRMED, livemode true, kind charge, method PIX, moeda BRL, ID/valor/metadata correspondentes, confirmed_at válido e zero centavos devolvidos liberam o pack.
+- CREATED/PENDING_PAYMENT/PROCESSING aguardam; FAILED/CANCELED/EXPIRED bloqueiam. REFUNDED/PARTIALLY_REFUNDED/DISPUTED encerram a entrega. Qualquer divergência ou erro bloqueia a liberação.
+- Mesmo se o POST reaproveitado retornar CONFIRMED, uma nova consulta GET precisa confirmar antes de liberar.
+- pix.copy_paste é o código real do provedor. Geramos a imagem PNG desse código, sem inventar chave Pix nem prazo. expires_at vem da Torviko. Código/vencimento ficam também no recibo protegido para manter o Pix ao recarregar.
 
-Esta é a pasta do novo projeto com BukioPay. Recibos antigos de OUTROS gateways continuam pertencendo aos projetos anteriores; este deploy não consulta esses gateways. Recibos BukioPay podem ser consultados enquanto a chave da BukioPay permanecer a mesma e o acesso válido estiver disponível. O conteúdo do site não foi reduzido.
+A tarifa é descontada na carteira conforme a conta/provedor; este pacote não acrescenta tarifa ao preço do pack, não faz saques, não transfere saldo nem cria subcontas.
 
-## Pagamento e entrega
+## Recuperação da tentativa
 
-Ultra R$35,90 (3590 centavos), Valorant R$22,90 (2290), Completo R$17,90 (1790). Backend fixo BukioPay https://bukio.up.railway.app/v1, Authorization Bearer. POST /payments envia amount, method pix, description e Idempotency-Key persistido para a tentativa. GET /payments/{id} confirma o status. QR Code é calculado do copyPaste real retornado, com prazo expiresAt do provedor; não é gerada chave fictícia. Total e taxa são exibidos a partir da resposta recebida, sem estimar tarifas.
+A Torviko documenta idempotência por 24 horas, por conta e ambiente. O site conserva a identificação e permite repetir a mesma tentativa com o mesmo nome e e-mail. Uma resposta perdida não exige criar outro UUID.
 
-O acesso criptografado dura 30 dias e fica na sessão da aba. A troca da API key invalida esses acessos. Não existe envio ou recuperação por e-mail integrado; pack e tutorial são entregues no chat. Mantenha a mesma sessão e e-mail para recuperar uma tentativa; não prometa retenção ilimitada da idempotência do provedor. Não fazemos saques, transferências ou criação de subcontas.
+Por segurança, o servidor bloqueia POST de rascunhos com 23 horas ou mais, preservando margem antes do vencimento da idempotência. Após esse prazo, a tentativa precisa ser conferida no painel/Discord antes de reiniciar. Recibos que já têm o ID do pagamento continuam consultando por GET por até 30 dias.
 
-A confirmação usa consulta a cada 60 segundos por até 10 minutos enquanto a página está visível, além de Atualizar pagamento manual. Não exige webhook ou banco. Reembolso/expiração/status inesperado bloqueiam nova exibição dos links. Links de Drive e YouTube podem ser compartilhados após recebidos; não é possível revogá-los por esta integração.
+Timeout, erro de rede, 409 em processamento, 429 e 5xx permitem nova tentativa com os mesmos dados; aguarde antes de repetir e siga o prazo do provedor. Erros 4xx definitivos impedem repetição cega: o botão Começar nova compra só aparece após orientação para conferir a tentativa. A ação arquiva o acesso anterior e limpa a tentativa, sem criar cobrança por si só.
 
-## Diagnóstico
+Esta implementação reduz duplicações no fluxo normal do navegador, mas depende da retenção de idempotência da Torviko. Não promete proteção global ilimitada contra chamadas fora do fluxo do site ou sessões novas.
 
-configuration_required em /api/health: cadastre BUKIOPAY_API_KEY no ambiente utilizado e publique novamente. HTTP401: confira a API key e validade. HTTP403: confira permissões, restrição de IP e verificação da conta. HTTP422: dados recusados pela BukioPay. HTTP500: confira o serviço do provedor. A configuração da Vercel não substitui a ativação da conta BukioPay. Nunca envie a chave ao suporte ou no chat; compartilhe somente código/mensagem do erro.
+## Entrega e limitações
 
-O build confere todas as páginas, recursos locais, arquivos privados e APIs. Testes de pagamento usam respostas simuladas e não geram cobrança real. O funcionamento real com sua conta ainda precisa ser validado depois do deploy.
+A página aberta consulta no máximo a cada 60 segundos por até 10 minutos, pausa em segundo plano e oferece Atualizar pagamento. Para manter uma única variável, esta versão usa consulta autenticada, sem banco ou webhook novo. A Torviko recomenda payment.confirmed via webhook assinado; ativá-lo é uma etapa adicional com segredo/persistência. Não há promessa de entrega em segundo plano ou por e-mail.
 
-Documentação BukioPay: https://bukio.up.railway.app/dashboard/integracoes/api
-Configuração Vercel: https://vercel.com/docs/project-configuration/vercel-json
-Domínio da requisição: https://vercel.com/docs/headers/request-headers#host
+O pack e o tutorial são exibidos no chat, após confirmação. Nome/e-mail são enviados à Torviko e guardados apenas no recibo criptografado osukt1_; sessionStorage guarda o token opaco, o resumo criptográfico e a identificação da tentativa, não esses dados em texto. O acesso dura 30 dias. Trocar TORVIKO_API_KEY invalida seus recibos; perder a sessão exige suporte. Até dez acessos anteriores podem ser preservados para consulta.
+
+Este pacote atualiza Hidanzinho28/suk. A consulta de recibos BukioPay da versão anterior foi mantida no roteador: conserve BUKIOPAY_API_KEY se houver pedidos para recuperar. Novas compras usam somente TORVIKO_API_KEY e não reutilizam automaticamente os tokens antigos.
+
+O repositório deve ser privado: links de Drive/YouTube ficam no catálogo do servidor. Links recebidos podem ser compartilhados e não são revogados por esta aplicação. Reembolsos/disputas bloqueiam novas exibições, mas não retiram URLs já recebidas.
+
+## Diagnóstico e testes
+
+/api/health: configuration_required pede TORVIKO_API_KEY; production_key_required pede tvk_live_. HTTP401 indica chave inválida/revogada/expirada; HTTP403 indica permissões ou bloqueio da conta; 409 idempotency_in_progress pede espera; 422 indica validação/limites/corpo incompatível; 429 pede espera; 503 provider_unavailable indica recebimento indisponível na Torviko.
+
+Os logs contêm apenas provedor, operação, HTTP e código estável, sem chave, nome, e-mail, corpo bruto ou recibos. Nunca envie segredos em prints ou no suporte.
+
+npm test roda testes OFFLINE de três packs, nome obrigatório, centavos, QR, idempotência, janela de recuperação, resposta perdida, aprovação GET, estados negativos, ambiente e recibos. npm run build confere páginas/recursos/APIs. Nenhuma cobrança real é criada pelos testes. O funcionamento real depende da conta habilitada e chave válida, após publicar.
+
+## Documentação oficial
+
+- https://docs.torviko.com.br/docs/autenticacao
+- https://docs.torviko.com.br/docs/receber
+- https://docs.torviko.com.br/docs/idempotencia
+- https://docs.torviko.com.br/docs/api/criar-cobranca
+- https://docs.torviko.com.br/docs/api/consultar-pagamento
+- https://docs.torviko.com.br/api/v1/openapi.json

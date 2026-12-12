@@ -12,7 +12,7 @@ const fetcher=async(url,options)=>{
   calls.push({url,method:options.method,body:options.body,key:options.headers['Idempotency-Key']});
   if(failure==='network')throw Error('offline');
   if(failure==='html')return {ok:false,status:502,json:async()=>{throw Error('HTML');}};
-  if(failure)return {ok:false,status:failure.http,headers:{get:key=>key==='retry-after'?'5':null},json:async()=>({error:{code:failure.code,message:env.TORVIKO_API_KEY+' Ana Silva cliente@example.com'}})};
+  if(failure)return {ok:false,status:failure.http,headers:{get:key=>key==='retry-after'?'5':key==='request-id'?'test-request-id-123':null},json:async()=>({error:{code:failure.code,message:env.TORVIKO_API_KEY+' Ana Silva cliente@example.com',issues:failure.issues}})};
   if(options.method==='POST'){
     assert(/^osuk-[a-f0-9-]{36}$/.test(options.headers['Idempotency-Key']));
     const input=JSON.parse(options.body);
@@ -82,6 +82,11 @@ const purchase=pack=>({pack,email:'cliente@example.com',paymentMethod:'pix',amou
     failure=item;await assert.rejects(service().createOrder(body,key,'ip',draft.accessToken),e=>e.message.includes(item.code)&&!e.message.includes(env.TORVIKO_API_KEY)&&!e.message.includes('Ana Silva')&&([409,429,503].includes(item.http)?e.retryAfter===5:true));
   }
   failure='html';await assert.rejects(service().current(recovered.accessToken),e=>e.status===502);failure=null;
+  failure={http:422,code:'validation_error',issues:[{path:'customer.name',message:'Nome obrigatório: '+env.TORVIKO_API_KEY},{path:'sensitive.'+env.TORVIKO_API_KEY,message:'cliente@example.com'}]};
+  await assert.rejects(service().createOrder(body,key,'ip',draft.accessToken),e=>e.message.includes('recusou o nome vazio')&&!e.message.includes(env.TORVIKO_API_KEY)&&!e.message.includes('cliente@example.com'));
+  failure={http:422,code:'validation_error',issues:[{path:'customer.email',message:'cliente@example.com'},{path:'amount_cents',message:'muito baixo'}]};
+  await assert.rejects(service().createOrder(body,key,'ip',draft.accessToken),e=>e.message.includes('e-mail, valor do pack')&&!e.message.includes('cliente@example.com'));
+  failure=null;
   // Fixture do recibo v1 da versão anterior: conserva nome real já fornecido e corpo do retry.
   const legacyKey=crypto.randomUUID(),secret=crypto.createHmac('sha256',env.TORVIKO_API_KEY).update('OSUK Torviko receipt v1').digest();
   const legacyId='osukt_'+crypto.createHmac('sha256',secret).update(JSON.stringify(['ultra','cliente@example.com','Ana Silva',legacyKey,3590])).digest('base64url');

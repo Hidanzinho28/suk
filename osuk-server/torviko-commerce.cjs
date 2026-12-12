@@ -74,12 +74,21 @@ function createService({env=process.env,fetcher=fetch,clock=Date.now,qrCode}={})
     }
     if(!res.ok||!data||typeof data!=='object'||Array.isArray(data)||data.error){
       const raw=data?.error?.code,code=typeof raw==='string'&&/^[a-z][a-z0-9_]{1,79}$/.test(raw)?raw:'provider_error';
-      console.error('OSUK Pix',JSON.stringify({provider:'Torviko',operation,httpStatus:res.status,code}));
+      const labels={amount_cents:'valor do pack',method:'forma de pagamento',description:'descrição',
+        'customer.name':'nome do comprador','customer.email':'e-mail','customer.document':'documento',customer:'dados do comprador',metadata:'identificação do pedido',subaccount_id:'subconta'};
+      // Não repassar issues.message: pode repetir valores pessoais ou conteúdo recebido.
+      const paths=Array.isArray(data?.error?.issues)?data.error.issues.map(issue=>typeof issue?.path==='string'?issue.path.replace(/^\//,'').replace(/\//g,'.'):''):[];
+      const fields=[...new Set(paths.map(path=>Object.hasOwn(labels,path)?path:path.startsWith('metadata.')?'metadata':null).filter(Boolean))];
+      const id=res.headers?.get?.('request-id'),requestId=typeof id==='string'&&/^[A-Za-z0-9_-]{8,120}$/.test(id)?id:undefined;
+      console.error('OSUK Pix',JSON.stringify({provider:'Torviko',operation,httpStatus:res.status,code,...(fields.length?{fields}:{}),...(requestId?{requestId}:{})}));
       const hint=res.status===401?'A chave da Torviko não foi aceita.':res.status===403?'Confira a conta e as permissões payments:read e payments:write.':
         res.status===409?'A cobrança ainda está sendo processada. Aguarde antes de tentar com os mesmos dados.':
         res.status===422?'A Torviko recusou os dados ou o limite da conta. Confira a tentativa no Discord.':
         res.status===429?'Aguarde antes de tentar novamente.':res.status===404?'Pagamento não encontrado nesta conta.':'A Torviko está indisponível. Aguarde e tente novamente com os mesmos dados.';
-      const message=`Falha ao ${operation} Pix (HTTP ${res.status} · ${code}). ${hint}`;
+      const validation=code==='validation_error'&&fields.length?
+        fields.includes('customer.name')?'A Torviko recusou o nome vazio. O provedor exige um nome preenchido para esta cobrança.':
+        'Confira os campos recusados pela Torviko: '+fields.map(field=>labels[field]).join(', ')+'.':null;
+      const message=`Falha ao ${operation} Pix (HTTP ${res.status} · ${code}). ${validation||hint}`;
       if(creating&&[400,401,403,404,422].includes(res.status))throw recovery(message);
       const error=new rules.PaymentError(res.status===429?429:502,message);
       const retryHeader=res.headers?.get?.('retry-after');

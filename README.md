@@ -69,3 +69,6 @@ npm test roda testes OFFLINE de três packs, compra sem nome, centavos, QR, idem
 
 ## HTTP 401 na preparação
 A etapa POST /api/orders/prepare não consulta a Torviko. Sem chave retorna JSON 503; com configuração válida retorna JSON 200. O checkout usa credentials: same-origin para manter a sessão do próprio site. Resposta 401 sem JSON indica falha antes do handler ou na sessão de acesso; ela não é mostrada como chave rejeitada pela Torviko. Se persistir após publicar e atualizar a página, confira Deployment Protection na Vercel ou a sessão do navegador. Não há bypass de proteção ou aprovação de pagamento. O teste de preparação ao vivo em 12/12/2026 respondeu 200; nenhuma cobrança real foi gerada.
+
+## Detalhes de validação
+Erros validation_error mostram os campos de error.issues.path usando somente uma lista conhecida de nomes de campo. O servidor nunca repassa issues.message, valores informados ou o corpo bruto; logs registram campos conhecidos e request-id quando ele tem formato válido. Esse diagnóstico não resolve por si só uma validação rejeitada. Se customer.name for recusado, o nome vazio não foi aceito pela conta Torviko e será necessário ajustar o fluxo com um dado real.

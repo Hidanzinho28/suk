@@ -1,0 +1,56 @@
+/* Fixed space backdrop, painted behind the isolated body. */
+body:before{content:none}
+.cosmos{
+  position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict;
+  background:
+    radial-gradient(ellipse at 76% 54%,#8b41f569,transparent 43%),
+    radial-gradient(ellipse at 50% 76%,#3932ba63,transparent 47%),
+    radial-gradient(ellipse at -8% 65%,#6633cf70,transparent 39%),
+    linear-gradient(157deg,#09091a 8%,#18103b 42%,#261055 68%,#0b081d 94%)
+}
+.cosmos:before,.cosmos:after{content:'';position:absolute;inset:0}
+.cosmos:before{
+  background:radial-gradient(ellipse at 64% 52%,#c380ff70,transparent 14%),
+    radial-gradient(ellipse at 80% 55%,#9940fd8c,transparent 33%),
+    radial-gradient(ellipse at 0% 66%,#7633e870,transparent 29%);
+  animation:starlight 12s ease-in-out alternate infinite
+}
+.cosmos:not(.ready):before{
+  background-image:radial-gradient(#dfcfffaa .9px,transparent 1px),radial-gradient(#c8b9ff66 .6px,transparent 1px);
+  background-size:121px 131px,57px 79px
+}
+.cosmos:after{background:linear-gradient(0deg,#090617cc,transparent 26%),#0d08268a}
+body:has(.hero-visual) .cosmos:after{
+  background:radial-gradient(ellipse 34% 58% at 25% 50%,#09081aef 0%,#0c0924bf 45%,transparent 100%),
+    linear-gradient(0deg,#090617c7,transparent 24%)
+}
+.cosmos canvas{position:absolute;display:block;left:-5%;width:110%;transition:transform .8s ease-out}
+.cosmos .sky{
+  top:-7%;height:114%;transform:translate3d(calc(-.5 * var(--orbit-x,0px)),calc(-.5 * var(--orbit-y,0px)),0);
+  animation:drift 22s ease-in-out alternate infinite
+}
+.cosmos .terrain{
+  bottom:-8%;height:68%;transform:translate3d(var(--orbit-x,0px),var(--orbit-y,0px),0);
+  mask-image:linear-gradient(transparent,#000 16%,#000 75%,transparent 97%);
+  animation:surge 13s ease-in-out alternate infinite
+}
+@keyframes starlight{to{opacity:.7;transform:scale(1.1) translateX(-4%)}}
+@keyframes drift{to{translate:2% -3%;opacity:.72}}
+@keyframes surge{to{translate:-1.5% 2%}}
+.cosmos.paused:before,.cosmos.paused canvas{animation-play-state:paused}
+.hero-visual img{
+  mask-image:linear-gradient(to right,transparent,#000 14%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 10%,#000 86%,transparent),radial-gradient(ellipse closest-side,#000 83%,transparent 125%);
+  mask-composite:intersect;
+  mix-blend-mode:normal
+}
+.hero-visual:before{border-color:#be93ffab;box-shadow:0 0 18px #9f49f74d,0 0 0 12px #7951b018,0 0 0 13px #c38cff47}
+.hero-visual:after{border-color:#bf96ff66}
+.hero .lead,.hero-delivery{color:#dfd9ee}
+.studio-hero-index{color:#c5b9e0}
+@media(max-width:760px){
+  body:has(.hero-visual) .cosmos:after{background:linear-gradient(175deg,#0b071d99 5%,#0d072dcc 44%,transparent 76%,#0c062066)}
+  .cosmos .terrain{height:58%}
+}
+@media(prefers-reduced-motion:reduce){
+  .cosmos:before,.cosmos canvas{animation:none!important;transition:none!important;transform:none!important}
+}

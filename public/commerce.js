@@ -394,7 +394,7 @@
   } else if (base && access) refresh();
   else {
     say($('#delivery-status'), 'Acesso ao pedido'); say($('#delivery-progress'), 'Finalize a compra para acessar a entrega');
-    message('Aqui você receberá seu pack e o tutorial. Use o acesso do pedido criado no pagamento. Para conhecer o formato enquanto a compra está em configuração, abra a prévia na página de pagamento.', false, systemMessages);
+    message('Seu pack e o tutorial ficam nesta conversa após a confirmação do pagamento. Use o acesso do seu pedido para consultar a entrega. Se precisar de ajuda, fale com a OSUK no Discord.', false, systemMessages);
     $('#delivery-refresh').disabled = true;
   }
   $('#delivery-refresh').addEventListener('click', () => { pollUntil = Date.now() + 600000; refresh(); });

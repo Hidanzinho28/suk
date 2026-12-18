@@ -336,11 +336,11 @@
   syncCouponMotion();
   // Readable content remains visible if JavaScript or the observer is unavailable.
   document.querySelectorAll('details').forEach(details => details.addEventListener('toggle', () => { if (details.open) Array.from(details.children).filter(child => child.tagName !== 'SUMMARY').forEach(animateState); }));
-  // Each block reveals again whenever it re-enters the viewport in either direction.
+  // Reveal once, so returning to an explanation never hides it again.
   const revealObservers = [];
   const activeReveals = new Map();
   const revealSelector = [
-    '.hero-copy', '.hero-visual', '.info-hero > h1', '.info-hero > .lead',
+    '.walkthrough', '.info-hero > h1', '.info-hero > .lead',
     '.review-section > .section-head', '.review-carousel', '.review-link > *', '.impact-stat', '.games-section > h2', '.games-section > p', '.games > span',
     '.section-head', '.pack', '.pack-comparison', '.delivery-flow li', '.footer-navigation a', '.how-summary > div', '.how-summary > a',
     '.product-copy', '.feature-group', '.product-delivery li',
@@ -356,33 +356,28 @@
   }
   function setupScrollReveals() {
     if (!('IntersectionObserver' in window) || reducedMotion.matches || revealObservers.length) return;
-    const visible = new WeakMap();
     const targets = Array.from(document.querySelectorAll(revealSelector));
     targets.forEach((element,index) => { element.dataset.revealDelay = String((index % 3) * 45); });
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
       const element = entry.target;
-      const inView = entry.isIntersecting && entry.intersectionRatio >= .08;
-      if (!inView) {
-        visible.set(element,false); element.classList.remove('in-view');
-        activeReveals.get(element)?.cancel(); activeReveals.delete(element);
-        return;
-      }
-      if (visible.get(element)) return;
-      visible.set(element,true); element.classList.add('in-view');
-      const offset = scrollDirection * 34;
+      if (!entry.isIntersecting) return;
+      observer.unobserve(element);
+      element.classList.add('in-view');
+      if (entry.boundingClientRect.top < 60) return;
+      const offset = scrollDirection * 20;
       element.dataset.revealDirection = offset < 0 ? 'up' : 'down';
       element.dataset.revealCount = String(Number(element.dataset.revealCount || 0) + 1);
       if (element.contains(document.activeElement)) return;
       activeReveals.get(element)?.cancel();
       const animation = element.animate([
-        { opacity: 0, transform: 'translate3d(0,' + offset + 'px,0) scale(.985)' },
+        { opacity: .3, transform: 'translate3d(0,' + offset + 'px,0)' },
         { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }
       ], { duration: 640, delay: Number(element.dataset.revealDelay), easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
       activeReveals.set(element,animation);
       animation.finished.then(() => { if (activeReveals.get(element) === animation) activeReveals.delete(element); }, () => {});
-    }), { threshold: [0,.08], rootMargin: '0px 0px -24px 0px' });
+    }), { rootMargin: '0px 0px 24px 0px' });
     targets.forEach(element => observer.observe(element)); revealObservers.push(observer);
-    const hero = document.querySelector('.hero');
+    const hero = document.querySelector('.orbit-hero, .hero');
     if (hero) {
       const headerObserver = new IntersectionObserver(entries => document.querySelector('header')?.classList.toggle('scrolled',!entries[0].isIntersecting), { rootMargin: '-94px 0px 0px 0px' });
       headerObserver.observe(hero); revealObservers.push(headerObserver);

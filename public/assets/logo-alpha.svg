@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Make the black matte transparent on both the animated and still logos. -->
+  <filter id="alpha" color-interpolation-filters="sRGB">
+    <feColorMatrix values="1 0 0 0 0
+                           0 1 0 0 0
+                           0 0 1 0 0
+                           1 1 2 0 0"/>
+  </filter>
+</svg>

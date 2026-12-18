@@ -6,7 +6,7 @@ body:before{height:900px;background:radial-gradient(ellipse at 78% 20%,#7138bd18
 :focus-visible{outline:2px solid #ceadff;outline-offset:5px}
 .container{width:min(1200px,calc(100% - 72px))}
 .section{padding-block:78px}
-h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-.045em}
+h1,h2,h3{font-family:'Inter',sans-serif;letter-spacing:-.045em}
 h2{font-size:clamp(2rem,4vw,3.3rem)}
 .purple{color:#ba91ff}
 p{line-height:1.75}
@@ -23,22 +23,6 @@ nav>a:not(.button){font-size:.82rem}
 .button:disabled{transform:none;box-shadow:none}
 .text-link{transition:color .2s;line-height:1.5}
 .text-link:hover{color:#e1ccff}
-/* The PC is staged as an instrument, with real imagery and geometric orbital depth. */
-.hero{min-height:640px;grid-template-columns:1.13fr 1fr;gap:52px;padding-block:74px 76px;position:relative}
-.hero-copy>.eyebrow{font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;background:#18121f;border:1px solid #493254;border-radius:5px;padding:8px 11px}
-.hero h1{font-size:clamp(3.2rem,5.3vw,5rem);line-height:1.01;letter-spacing:-.06em;margin:25px 0}
-.hero .lead{font-size:1.02rem;line-height:1.8;max-width:500px}
-.hero-delivery{font-size:.78rem;color:#bfb6cd;max-width:450px;border-left:2px solid #8354b8;padding-left:15px;margin-bottom:30px}
-.hero-visual{position:relative;width:100%;max-width:510px;aspect-ratio:1;display:grid;place-items:center;isolation:isolate;perspective:1000px}
-.hero-visual:before,.hero-visual:after{content:'';position:absolute;pointer-events:none;border-radius:50%;z-index:-1}
-.hero-visual:before{inset:5%;border:1px solid #8e5bca66;box-shadow:0 0 0 17px #7951b008,0 0 0 18px #7951b01f;transform:rotateX(52deg) rotateZ(-22deg);animation:studio-orbit 12s ease-in-out infinite alternate}
-.hero-visual:after{inset:15% -3%;border:1px solid #ad7ce535;transform:rotateY(47deg) rotateZ(30deg)}
-.hero-visual img{width:88%;height:88%;object-fit:contain;border:0;border-radius:18px;mix-blend-mode:lighten;filter:drop-shadow(0 28px 30px #0009);transform:translateZ(25px);animation:studio-float 7s ease-in-out infinite}
-.studio-coordinate{position:absolute;font-size:.57rem;font-family:'Space Grotesk',sans-serif;letter-spacing:.13em;color:#c5b4d7;text-transform:uppercase;line-height:1.8;padding:9px 12px;border:1px solid #6f508a55;background:#121018e8;border-radius:5px;box-shadow:0 10px 24px #0005;z-index:2}
-.studio-coordinate.top{top:6%;left:0}.studio-coordinate.bottom{bottom:5%;right:0}.studio-coordinate b{display:block;font-size:.74rem;font-weight:500;color:#eee1ff;letter-spacing:.03em}
-.studio-hero-index{display:flex;gap:18px;align-items:center;margin-top:28px;color:#8e869c;font-size:.59rem;letter-spacing:.13em;text-transform:uppercase}.studio-hero-index:before{content:'';width:28px;height:1px;background:#8354b8}
-@keyframes studio-float{to{transform:translate3d(0,-12px,25px) rotate(-1deg)}}
-@keyframes studio-orbit{to{transform:rotateX(57deg) rotateZ(-8deg)}}
 /* Stats are presented as an instrument strip, not three competing cards. */
 .impact-grid{background:#0e0e14;border:1px solid #34303d;border-radius:16px;box-shadow:inset 0 1px 0 #ffffff06;position:relative;overflow:hidden}
 .impact-grid:before{content:'';position:absolute;top:0;left:18%;width:64%;height:1px;background:linear-gradient(90deg,transparent,#a16ce8,transparent)}
@@ -50,7 +34,7 @@ nav>a:not(.button){font-size:.82rem}
 .games-section{border-radius:12px;background:#0e0e14;padding:26px 30px}.games>span{border-radius:6px;background:#17151e;letter-spacing:.02em;transition:border-color .2s,background .2s}.games>span:hover{border-color:#9662ce;background:#23172e}
 #packs>.section-head{margin-bottom:26px}#packs>.section-head h2{font-size:clamp(2.4rem,4vw,3.5rem)}
 .promotion-bar{border-radius:12px;background:linear-gradient(110deg,#1e1429,#131018);border-color:#5a3c72;padding:26px 30px;position:relative}
-.promotion-copy h3{font-size:1.2rem;letter-spacing:-.025em}.countdown>span{background:#0e0b14;border:1px solid #5c3e77;border-radius:8px;box-shadow:inset 0 1px 0 #ffffff0a,0 3px 0 #070609}.countdown b{font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
+.promotion-copy h3{font-size:1.2rem;letter-spacing:-.025em}.countdown>span{background:#0e0b14;border:1px solid #5c3e77;border-radius:8px;box-shadow:inset 0 1px 0 #ffffff0a,0 3px 0 #070609}.countdown b{font-family:'Inter',sans-serif;font-variant-numeric:tabular-nums}
 .packs{gap:20px;perspective:1400px;padding-top:24px}.pack{border-radius:16px;background:#111117;border:1px solid #37313f;padding:32px 26px;position:relative;box-shadow:0 16px 35px #0003,inset 0 1px 0 #ffffff08;transition:border-color .25s,box-shadow .25s,background .25s}
 .pack:hover{border-color:#9c70c9;box-shadow:0 22px 44px #0006,inset 0 1px 0 #ffffff0d;transform:none}
 .pack.featured{background:linear-gradient(155deg,#271734,#14101d 45%,#15121b);border-color:#9364bb;color:#f6efff;box-shadow:0 0 0 1px #79459d26,0 22px 65px #0005}
@@ -68,7 +52,7 @@ nav>a:not(.button){font-size:.82rem}
 .faq details{border-radius:10px;background:#111017;border-color:#37303f;transition:border-color .2s,background .2s}.faq summary{font-size:.95rem!important}.faq details:hover{border-color:#694d81}.faq details>p{font-size:.89rem;color:#c4b8ce}.faq details[open]{background:#181121;border-color:#9968c0}
 /* Check-up: clear choices, luminous focus rings, a quiet numbered backdrop. */
 .quiz-wrap{position:relative;background:linear-gradient(130deg,#21142c,#101016 65%);border:1px solid #76528f;border-radius:16px;padding:44px;gap:60px;box-shadow:0 24px 70px #0004,inset 0 1px 0 #ffffff08;isolation:isolate}
-.quiz-wrap>div:first-child:before{content:'CHECK-UP / OSUK';display:block;color:#c4a0e9;font-size:.65rem;letter-spacing:.15em;margin-bottom:24px;font-weight:600}.quiz-wrap h2{font-size:2.8rem;line-height:1.05}.quiz-wrap>div:first-child>p{font-size:.9rem;color:#bfb1cf;max-width:310px}.quiz-status{font-family:'Space Grotesk',sans-serif;color:#cbb5e4;font-size:.65rem;letter-spacing:.08em}.quiz-progress-track{height:4px!important;background:#3a2c47;border-radius:2px;overflow:hidden}#quiz-progress-fill{background:#b47bfa;box-shadow:0 0 10px #b47bfa66;transition:transform .35s var(--studio-ease)}#quiz-question{margin-top:25px}#quiz-question legend{font-family:'Space Grotesk',sans-serif;font-size:1.3rem;line-height:1.4;letter-spacing:-.025em;margin-bottom:20px}.quiz-option{background:#15111d;border:1px solid #50415f;border-radius:9px;min-height:56px;font-size:.9rem;padding:14px 16px;transition:background .2s,border-color .2s,box-shadow .2s}.quiz-option:hover{border-color:#be90f3;background:#241a31}.quiz-option:has(input:checked){background:#30203f;border-color:#c598f4;box-shadow:inset 3px 0 0 #c598f4,0 0 0 1px #c598f414}.quiz-option:has(input:focus-visible){outline:2px solid #d3b2ff;outline-offset:3px}.quiz-option input{accent-color:#a767f4;width:18px;height:18px}#quiz-result h3{font-size:2rem}.quiz-wrap .actions{margin-top:24px}
+.quiz-wrap>div:first-child:before{content:'CHECK-UP / OSUK';display:block;color:#c4a0e9;font-size:.65rem;letter-spacing:.15em;margin-bottom:24px;font-weight:600}.quiz-wrap h2{font-size:2.8rem;line-height:1.05}.quiz-wrap>div:first-child>p{font-size:.9rem;color:#bfb1cf;max-width:310px}.quiz-status{font-family:'Inter',sans-serif;color:#cbb5e4;font-size:.65rem;letter-spacing:.08em}.quiz-progress-track{height:4px!important;background:#3a2c47;border-radius:2px;overflow:hidden}#quiz-progress-fill{background:#b47bfa;box-shadow:0 0 10px #b47bfa66;transition:transform .35s var(--studio-ease)}#quiz-question{margin-top:25px}#quiz-question legend{font-family:'Inter',sans-serif;font-size:1.3rem;line-height:1.4;letter-spacing:-.025em;margin-bottom:20px}.quiz-option{background:#15111d;border:1px solid #50415f;border-radius:9px;min-height:56px;font-size:.9rem;padding:14px 16px;transition:background .2s,border-color .2s,box-shadow .2s}.quiz-option:hover{border-color:#be90f3;background:#241a31}.quiz-option:has(input:checked){background:#30203f;border-color:#c598f4;box-shadow:inset 3px 0 0 #c598f4,0 0 0 1px #c598f414}.quiz-option:has(input:focus-visible){outline:2px solid #d3b2ff;outline-offset:3px}.quiz-option input{accent-color:#a767f4;width:18px;height:18px}#quiz-result h3{font-size:2rem}.quiz-wrap .actions{margin-top:24px}
 .final-cta,.how-next{background:linear-gradient(110deg,#24142f,#14101c);border:1px solid #76518f;border-radius:16px;position:relative;overflow:hidden}.final-cta:before{content:'';position:absolute;right:-100px;top:-160px;width:400px;height:400px;border:1px solid #ad76df22;border-radius:50%;pointer-events:none}.final-cta h2{font-size:clamp(2rem,3.4vw,3rem)}
 footer{border-color:#3e304c;margin-top:20px}.footer-main>p{font-size:.9rem}.footer-bottom{color:#a99ab6;font-size:.74rem}.footer-navigation{border-color:#33293d}.footer-navigation a:hover{color:#d4b2ff}
 /* Pack details retain their own layout, with a stronger visual spine. */
